@@ -1,0 +1,27 @@
+# =====================================================================
+#  Coffre du Mage — base PostgreSQL locale (zéro réseau)
+#  Lancement :  docker compose up -d
+#  Le script db/init.sql est exécuté automatiquement à la 1re création.
+# =====================================================================
+services:
+  db:
+    image: postgres:16
+    container_name: coffre-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: coffre
+      POSTGRES_PASSWORD: coffre
+      POSTGRES_DB: coffre
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - coffre_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coffre -d coffre"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  coffre_data:
