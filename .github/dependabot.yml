@@ -1,0 +1,23 @@
+# =====================================================================
+#  Dependabot — surveille deps Maven + actions GitHub, ouvre des PR
+#  hebdomadaires de mise a jour. Active automatiquement par GitHub des
+#  que ce fichier est sur la branche par defaut.
+# =====================================================================
+version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "security"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "ci"
+      - "security"
