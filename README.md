@@ -7,7 +7,8 @@
 ## Paliers (commits + tags)
 - `v0` — version **vulnérable** (SQL injection, mots de passe en clair, IDOR).
 - `v1` — code patché (PreparedStatement, BCrypt, contrôles d'autorisation).
-- `v2` — JWT + CORS + Spring Security stateless. **Vous êtes ici.**
+- `v2` — JWT + CORS + Spring Security stateless.
+- `v3` — OIDC via Keycloak (Spring Security Resource Server). **Vous êtes ici.**
 - `v1` — code patché (PreparedStatement, BCrypt, contrôles d'autorisation).
 - `v2` — JWT + CORS + cookies sécurisés.
 - `v3` — OIDC via Keycloak (Spring Security Resource Server).
@@ -36,3 +37,12 @@ mvn spring-boot:run             # lance le coffre sur http://localhost:8080
 | gandalf    | mithrandir   | MAGE  |
 | saroumane  | palantir     | MAGE  |
 | archimage  | admin42      | ADMIN |
+
+
+## Obtenir un token (v3, via Keycloak)
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8081/realms/coffre-du-mage/protocol/openid-connect/token \
+  -d 'grant_type=password' -d 'client_id=coffre-front' \
+  -d 'username=gandalf' -d 'password=mithrandir' | jq -r .access_token)
+curl http://localhost:8080/api/loots -H "Authorization: Bearer $TOKEN"
+```
