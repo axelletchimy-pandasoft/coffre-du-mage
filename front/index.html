@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Coffre du Mage — Front</title>
+<style>
+  :root { --bg:#0f1117; --bg2:#151a26; --panel:#1b2233; --line:#2b3349;
+          --gold:#e8b84b; --ink:#e8ebf2; --muted:#97a1b4;
+          --ok:#3fb950; --ko:#e5534b; --warn:#e09e4b; }
+  *{box-sizing:border-box;font-family:"Segoe UI",system-ui,Arial,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--ink);min-height:100vh}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px 20px 60px}
+  h1{margin:0 0 6px;font-size:26px}
+  h1 .crest{color:var(--gold)}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:24px}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:18px}
+  h2{font-size:16px;margin:0 0 12px;color:var(--gold);letter-spacing:.3px;text-transform:uppercase}
+  label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+  input,select,textarea{background:var(--bg2);color:var(--ink);border:1px solid var(--line);
+                         border-radius:7px;padding:8px 10px;font-size:14px;width:100%}
+  textarea{font-family:Consolas,Menlo,monospace;font-size:13px;min-height:90px}
+  button{background:var(--gold);color:#1a1a1a;border:none;border-radius:7px;padding:9px 16px;
+         font-weight:600;cursor:pointer;font-size:14px}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  button:hover{filter:brightness(1.1)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .row > *{flex:1;min-width:140px}
+  .row > button{flex:0 0 auto}
+  pre{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px;
+      overflow:auto;font-size:12px;color:#cfd6e4}
+  .loot{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+  .loot:last-child{border-bottom:none}
+  .or{color:var(--gold);font-weight:600}
+  .ok{color:var(--ok)} .ko{color:var(--ko)} .warn{color:var(--warn)}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#2b3349;color:#cfd6e4}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grid3 pre{margin:0;font-size:11px}
+  small{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Le Coffre du <span class="crest">Mage</span></h1>
+  <p class="sub">Front de TP — joue le mage, ou joue le hacker.</p>
+
+  <!-- Section login -->
+  <section>
+    <h2>1. Se connecter</h2>
+    <div class="row">
+      <div style="flex:0 0 200px">
+        <label>Mode</label>
+        <select id="mode">
+          <option value="local">v0/v1/v2 — backend /api/login</option>
+          <option value="keycloak">v3 — Keycloak (port 8081)</option>
+        </select>
+      </div>
+      <div><label>Utilisateur</label><input id="u" value="gandalf"></div>
+      <div><label>Mot de passe</label><input id="p" type="password" value="mithrandir"></div>
+      <button id="btnLogin">Se connecter</button>
+    </div>
+    <p><small>Réponse :</small></p>
+    <pre id="loginOut">—</pre>
+    <p><small>Token courant (envoyé en Authorization: Bearer) :</small></p>
+    <pre id="tokenView">—</pre>
+  </section>
+
+  <!-- Section loots -->
+  <section>
+    <h2>2. Mes loots</h2>
+    <div class="row">
+      <button id="btnLoots" class="ghost">Charger mes loots</button>
+      <button id="btnAdmin" class="ghost">Tenter /api/admin/mages</button>
+    </div>
+    <div id="loots"></div>
+  </section>
+
+  <!-- Section playground JWT -->
+  <section>
+    <h2>3. Playground JWT — décodage & forge</h2>
+    <p><small>Colle un JWT (ou utilise celui ci-dessus), inspecte les 3 parties, modifie le payload et envoie-le.</small></p>
+    <label>JWT</label>
+    <textarea id="jwtIn" placeholder="eyJhbGciOi..."></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="btnDecode" class="ghost">Décoder</button>
+      <button id="btnUseToken" class="ghost">Utiliser ce token</button>
+      <button id="btnForge" class="ghost">Forger (modifier le payload)</button>
+    </div>
+    <div class="grid3" style="margin-top:10px">
+      <div><label>Header (décodé)</label><pre id="jwtH">—</pre></div>
+      <div><label>Payload (éditable)</label><textarea id="jwtP" style="min-height:130px">—</textarea></div>
+      <div><label>Signature (brute)</label><pre id="jwtS">—</pre></div>
+    </div>
+    <p style="margin-top:8px"><small class="warn">Astuce : essaie de changer le rôle dans le payload, puis « Forger » et « Utiliser ce token ». La requête échouera car la signature ne correspond plus — c'est ça, la sécurité d'un JWT signé.</small></p>
+  </section>
+</div>
+
+<script>
+  const API = "http://localhost:8080";
+  const KC  = "http://localhost:8081/realms/coffre-du-mage/protocol/openid-connect/token";
+  let token = "";
+
+  const $ = id => document.getElementById(id);
+  const setToken = t => { token = t || ""; $("tokenView").textContent = token || "—"; if (token) $("jwtIn").value = token; };
+  const json = o => JSON.stringify(o, null, 2);
+
+  // ---------- Login ----------
+  $("btnLogin").onclick = async () => {
+    const mode = $("mode").value, u = $("u").value, p = $("p").value;
+    try {
+      let res, body;
+      if (mode === "keycloak") {
+        const form = new URLSearchParams({ grant_type: "password", client_id: "coffre-front", username: u, password: p });
+        res = await fetch(KC, { method: "POST", body: form });
+        body = await res.json();
+        $("loginOut").textContent = json(body);
+        if (body.access_token) setToken(body.access_token);
+      } else {
+        res = await fetch(API + "/api/login", { method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: u, password: p }) });
+        body = await res.json();
+        $("loginOut").textContent = json(body);
+        if (body.token) setToken(body.token);
+      }
+    } catch (e) { $("loginOut").textContent = "ERREUR : " + e.message; }
+  };
+
+  // ---------- Loots ----------
+  $("btnLoots").onclick = async () => {
+    const r = await fetch(API + "/api/loots", { headers: token ? { Authorization: "Bearer " + token } : {} });
+    const data = await r.json();
+    if (!Array.isArray(data)) { $("loots").innerHTML = `<pre>${json(data)}</pre>`; return; }
+    $("loots").innerHTML = data.map(l => `<div class="loot">
+        <div>${l.nom} <span class="pill">${(l.id||"").slice(0,8)}…</span></div>
+        <div class="or">${l.valeur_or} or</div></div>`).join("")
+      || "<small>aucun loot — connecte-toi d'abord</small>";
+  };
+  $("btnAdmin").onclick = async () => {
+    const r = await fetch(API + "/api/admin/mages", { headers: token ? { Authorization: "Bearer " + token } : {} });
+    const data = await r.json();
+    $("loots").innerHTML = `<pre>HTTP ${r.status}\n${json(data)}</pre>`;
+  };
+
+  // ---------- JWT playground ----------
+  const b64urlDecode = s => {
+    s = s.replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    return atob(s);
+  };
+  const b64urlEncode = s => btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  $("btnDecode").onclick = () => {
+    const t = $("jwtIn").value.trim();
+    const parts = t.split(".");
+    if (parts.length !== 3) { $("jwtH").textContent = "format invalide"; return; }
+    try {
+      $("jwtH").textContent = json(JSON.parse(b64urlDecode(parts[0])));
+      $("jwtP").value      = json(JSON.parse(b64urlDecode(parts[1])));
+      $("jwtS").textContent = parts[2];
+    } catch (e) { $("jwtH").textContent = "décodage impossible : " + e.message; }
+  };
+  $("btnUseToken").onclick = () => setToken($("jwtIn").value.trim());
+  $("btnForge").onclick = () => {
+    const t = $("jwtIn").value.trim().split(".");
+    if (t.length !== 3) return;
+    try {
+      const newPayload = b64urlEncode(JSON.stringify(JSON.parse($("jwtP").value)));
+      $("jwtIn").value = t[0] + "." + newPayload + "." + t[2];
+      alert("Token forgé. La signature n'a PAS été recalculée (c'est le but) — le backend va refuser.");
+    } catch (e) { alert("payload JSON invalide : " + e.message); }
+  };
+</script>
+</body>
+</html>
