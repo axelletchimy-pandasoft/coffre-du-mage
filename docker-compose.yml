@@ -1,7 +1,9 @@
 # =====================================================================
-#  Coffre du Mage — base PostgreSQL locale (zéro réseau)
+#  v3 — Stack complete : PostgreSQL + Keycloak.
 #  Lancement :  docker compose up -d
-#  Le script db/init.sql est exécuté automatiquement à la 1re création.
+#  Postgres : localhost:5432  (user coffre / mdp coffre / db coffre)
+#  Keycloak : http://localhost:8081  (admin / admin)
+#  Realm    : coffre-du-mage  (importe au demarrage)
 # =====================================================================
 services:
   db:
@@ -12,16 +14,25 @@ services:
       POSTGRES_USER: coffre
       POSTGRES_PASSWORD: coffre
       POSTGRES_DB: coffre
-    ports:
-      - "5432:5432"
+    ports: ["5432:5432"]
     volumes:
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - coffre_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U coffre -d coffre"]
       interval: 5s
-      timeout: 5s
       retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.4
+    container_name: coffre-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports: ["8081:8080"]
+    volumes:
+      - ./keycloak/realm-coffre-du-mage.json:/opt/keycloak/data/import/realm-coffre-du-mage.json:ro
 
 volumes:
   coffre_data:
