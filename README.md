@@ -5,7 +5,8 @@
 > sécurisée selon les règles de l'art (OIDC + Keycloak).
 
 ## Paliers (commits + tags)
-- `v0` — version **vulnérable** (SQL injection, mots de passe en clair, IDOR). **Vous êtes ici.**
+- `v0` — version **vulnérable** (SQL injection, mots de passe en clair, IDOR).
+- `v1` — code patché (PreparedStatement, BCrypt, contrôles d'autorisation). **Vous êtes ici.**
 - `v1` — code patché (PreparedStatement, BCrypt, contrôles d'autorisation).
 - `v2` — JWT + CORS + cookies sécurisés.
 - `v3` — OIDC via Keycloak (Spring Security Resource Server).
